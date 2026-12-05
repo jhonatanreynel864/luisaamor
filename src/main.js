@@ -17,6 +17,8 @@ import { renderPhotos } from './views/photos.js';
 import { renderSettings } from './views/settings.js';
 import { setupPWA, isNativeApp, isIOS, isStandalone } from './pwa.js';
 import { addToCalendar } from './calendar.js';
+import { initSync, syncAvailable, syncStatus, takeInviteFromURL } from './sync.js';
+import { openJoinSheet } from './views/share.js';
 
 const TABS = [
   { id: 'home', label: 'Inicio', icon: icons.home, render: renderHome },
@@ -63,6 +65,26 @@ function render(opts = {}) {
   tabbar.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === current));
   tabbar.hidden = !tab;
 }
+
+// Cambios que llegan del otro celular: se redibuja la pantalla, salvo que estés escribiendo.
+let remoteTimer = 0;
+let remotePending = false;
+function onRemoteChange() {
+  clearTimeout(remoteTimer);
+  remoteTimer = setTimeout(() => {
+    const a = document.activeElement;
+    if (a && view.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) {
+      remotePending = true;
+      return;
+    }
+    remotePending = false;
+    if (['home', 'notes', 'photos', 'settings'].includes(current)) render();
+  }, 300);
+}
+window.addEventListener('luisa:remote', onRemoteChange);
+view.addEventListener('focusout', () => {
+  if (remotePending) onRemoteChange();
+});
 
 tabbar.addEventListener('click', (e) => {
   const b = e.target.closest('[data-tab]');
@@ -150,7 +172,15 @@ async function start() {
     toast('No se pudieron cargar tus datos');
   }
   render();
-  if (!state.settings.welcomed) setTimeout(showWelcome, 500);
+  initSync();
+  const invite = syncAvailable ? takeInviteFromURL() : null;
+  if (invite && !syncStatus().paired) {
+    // Se abrió con el enlace de invitación: ir directo a unirse.
+    state.settings.welcomed = true;
+    saveSettings();
+    ctx.go('settings');
+    setTimeout(() => openJoinSheet(invite, () => ctx.go('settings')), 400);
+  } else if (!state.settings.welcomed) setTimeout(showWelcome, 500);
   syncNotifications();
 
   onNotificationTap((extra) => {

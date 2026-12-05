@@ -4,6 +4,7 @@ import { esc, toast, confirmDialog } from '../ui.js';
 import { syncSpecialDates, permissionStatus, requestPermission, openExactAlarmSettings, isNative } from '../notify.js';
 import { exportBackup, importBackup } from '../media.js';
 import { addToCalendar } from '../calendar.js';
+import { shareCardHTML, wireShareCard } from './share.js';
 
 export function renderSettings(view, ctx) {
   const s = state.settings;
@@ -14,9 +15,10 @@ export function renderSettings(view, ctx) {
       <div>${kittySVG({ size: 58, paws: false })}</div>
     </header>
     <div class="page-body">
+      ${shareCardHTML()}
       <section class="card">
         <div class="settings-head">
-          ${iconTile('heart', 'pink', 'md')}
+          ${iconTile('cake', 'peach', 'md')}
           <div><h3 class="card-h">Fechas especiales</h3><p class="muted">Te aviso en su cumpleaños, un día antes y en su aniversario.</p></div>
         </div>
         <label class="field">
@@ -79,7 +81,7 @@ export function renderSettings(view, ctx) {
         <input type="file" id="import-input" accept="application/json,.json,*/*" hidden />
       </section>
 
-      <p class="footer-love">Versión 1.1 · Hecha con amor para Luisa</p>
+      <p class="footer-love">Versión 1.2 · Hecha con amor para Luisa</p>
     </div>
   `;
 
@@ -95,6 +97,7 @@ export function renderSettings(view, ctx) {
     }
   };
   view.querySelectorAll('input[name]').forEach((inp) => inp.addEventListener('change', save));
+  wireShareCard(view, () => renderSettings(view, ctx));
 
   const statusBox = view.querySelector('#notif-status');
   const badge = (ok, yes, no) => `<span class="badge ${ok ? 'ok' : 'warn'}">${ok ? yes : no}</span>`;

@@ -15,7 +15,8 @@ y un aviso **todos los días a las 6:00 a. m.** para darle los buenos días.
 - **Fotos**: galería tipo polaroid con descripción y fecha. Se guardan dentro de la app.
 - **Copia de seguridad** (Ajustes): guarda todo en un archivo, por ejemplo en Google Drive.
 
-Todo se guarda solo en el celular; no necesita internet ni cuenta.
+Todo se guarda en el celular y funciona sin internet. Si quieren, **los dos pueden usarla**
+y ver las mismas notas, fotos y fechas (ver abajo).
 
 ## Cómo instalarla en iPhone (o cualquier celular, como página web)
 
@@ -27,6 +28,33 @@ Todo se guarda solo en el celular; no necesita internet ni cuenta.
    (Apple no deja que las páginas web programen notificaciones por sí solas; el Calendario sí.)
 
 Tus notas y fotos se guardan en el iPhone, dentro de la app.
+
+## Usar la app los dos (Luisa y tú)
+
+Las notas, las fotos y las fechas especiales se comparten entre los dos celulares: lo que uno agrega,
+edita o borra le aparece al otro. Los recordatorios son de cada quien.
+
+1. En tu app: **Ajustes → Usar la app los dos → Crear código**.
+2. Toca **"Enviar invitación a Luisa"** y mándaselo por WhatsApp.
+3. Luisa instala la app (Safari → Compartir → "Agregar a inicio"), la abre y en
+   **Ajustes → Tengo un código** escribe el código.
+
+Sin internet se sigue usando normal; los cambios se envían cuando vuelve la conexión.
+
+### Preparar la nube (una sola vez)
+
+Los datos compartidos se guardan en Firebase Firestore (gratis para dos personas).
+
+1. Entra a https://console.firebase.google.com con tu cuenta de Google y crea un proyecto
+   (puedes desactivar Google Analytics).
+2. En el proyecto: **Compilación → Firestore Database → Crear base de datos**, en **modo de producción**.
+3. En la pestaña **Reglas**, borra lo que hay, pega el contenido de [`firestore.rules`](firestore.rules) y toca **Publicar**.
+4. En **Configuración del proyecto** (engranaje) → **Tus apps** → ícono **`</>`** (Web), regístrala con el nombre "Luisa"
+   y copia el bloque `firebaseConfig`.
+5. Pega esos datos en [`src/firebase-config.js`](src/firebase-config.js). Al publicarse, aparece la opción en Ajustes.
+
+Esos datos no son secretos (Firebase los pone en todas las páginas web). Lo que protege la información
+son las reglas y el código de 12 letras y números que solo ustedes conocen.
 
 ## Cómo instalarla en Android (APK)
 

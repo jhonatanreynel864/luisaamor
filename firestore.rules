@@ -1,0 +1,13 @@
+rules_version = '2';
+
+// Reglas de la base de datos de la app de Luisa.
+// Solo se puede leer o escribir dentro de un "espacio" si se conoce su código
+// (12 letras y números al azar). No se puede pedir la lista de espacios.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /espacios/{espacio}/{coleccion}/{documento} {
+      allow read, write: if espacio.size() == 12
+        && coleccion in ['info', 'notas', 'fotos', 'fotosData'];
+    }
+  }
+}

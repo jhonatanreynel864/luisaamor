@@ -1,4 +1,5 @@
-// Guardado local (IndexedDB): todo queda en el celular, sin internet.
+// Guardado local (IndexedDB): todo queda en el celular y funciona sin internet.
+// Si los dos celulares están conectados (sync.js), cada cambio también se envía a la nube.
 
 const DB_NAME = 'luisa-amor';
 const DB_VERSION = 1;
@@ -33,12 +34,12 @@ const txDone = (tx) =>
     tx.onabort = () => reject(tx.error);
   });
 
-async function kvGet(key) {
+export async function kvGet(key) {
   const db = await openDB();
   return asPromise(db.transaction('kv').objectStore('kv').get(key));
 }
 
-async function kvSet(key, value) {
+export async function kvSet(key, value) {
   const db = await openDB();
   const tx = db.transaction('kv', 'readwrite');
   tx.objectStore('kv').put(value, key);
@@ -51,14 +52,22 @@ export async function getAllPhotos() {
   return all.sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.created - a.created);
 }
 
-export async function putPhoto(photo) {
+export async function getPhoto(id) {
+  const db = await openDB();
+  return asPromise(db.transaction('photos').objectStore('photos').get(id));
+}
+
+/** Guarda una foto. Con `{ local: true }` no se envía a la nube (lo usa la sincronización). */
+export async function putPhoto(photo, { local = false } = {}) {
+  if (!local) hooks.photoPut?.(photo);
   const db = await openDB();
   const tx = db.transaction('photos', 'readwrite');
   tx.objectStore('photos').put(photo);
   return txDone(tx);
 }
 
-export async function deletePhoto(id) {
+export async function deletePhoto(id, { local = false } = {}) {
+  if (!local) hooks.photoDelete?.(id);
   const db = await openDB();
   const tx = db.transaction('photos', 'readwrite');
   tx.objectStore('photos').delete(id);
@@ -120,14 +129,17 @@ export function defaultReminders() {
   ];
 }
 
+export const TEMPLATE_NOTE = {
+  title: 'Todo sobre Luisa',
+  body: 'Cumpleaños: \nFlor favorita: \nComida favorita: \nPostre favorito: \nColor favorito: \nCanción favorita: \nPelícula favorita: \nTalla de ropa: \nTalla de zapatos: \nTalla de anillo: ',
+};
+
 function defaultNotes() {
   const now = Date.now();
   return [
     {
       id: uid(),
-      title: 'Todo sobre Luisa',
-      body:
-        'Cumpleaños: \nFlor favorita: \nComida favorita: \nPostre favorito: \nColor favorito: \nCanción favorita: \nPelícula favorita: \nTalla de ropa: \nTalla de zapatos: \nTalla de anillo: ',
+      ...TEMPLATE_NOTE,
       cat: 'datos',
       pinned: true,
       created: now,
@@ -158,6 +170,22 @@ export async function loadState() {
   }
 }
 
-export const saveSettings = () => kvSet('settings', state.settings);
-export const saveNotes = () => kvSet('notes', state.notes);
+/**
+ * Funciones que sync.js instala para enviar los cambios a la nube.
+ * Se llaman antes de guardar, en el mismo instante del cambio.
+ */
+export const hooks = { notes: null, settings: null, photoPut: null, photoDelete: null };
+
+export function saveSettings() {
+  hooks.settings?.(state.settings);
+  return kvSet('settings', state.settings);
+}
+export function saveNotes() {
+  hooks.notes?.(state.notes);
+  return kvSet('notes', state.notes);
+}
 export const saveReminders = () => kvSet('reminders', state.reminders);
+
+/** Guardan solo en este celular (para lo que llega de la nube). */
+export const storeSettings = () => kvSet('settings', state.settings);
+export const storeNotes = () => kvSet('notes', state.notes);

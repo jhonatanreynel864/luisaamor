@@ -1,5 +1,5 @@
 // Service worker: guarda la app para que abra rápido y funcione sin internet.
-const CACHE = 'luisa-v2';
+const CACHE = 'luisa-v3';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', (event) => {

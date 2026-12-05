@@ -168,7 +168,8 @@ function editNote(note, onSaved) {
       state.notes.push(n);
     } else {
       const i = state.notes.findIndex((x) => x.id === n.id);
-      state.notes[i] = n;
+      if (i >= 0) state.notes[i] = n;
+      else state.notes.push(n); // si el otro celular la borró mientras la editabas, se recupera
     }
     await saveNotes();
     sheet.close();

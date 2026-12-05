@@ -44,10 +44,17 @@ export async function processPhoto(file) {
   }
 }
 
+// Mientras una foto del otro celular se descarga, se muestra un fondo rosado.
+const PLACEHOLDER = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"><rect width="4" height="3" fill="#FBE3EE"/></svg>',
+)}`;
+
 const urlCache = new Map();
 export function photoURL(photo, kind = 'thumb') {
+  const src = kind === 'thumb' ? photo.thumb || photo.blob : photo.blob || photo.thumb;
+  if (!src) return PLACEHOLDER;
   const key = `${photo.id}:${kind}:${photo.v || 0}`;
-  if (!urlCache.has(key)) urlCache.set(key, URL.createObjectURL(kind === 'thumb' ? photo.thumb : photo.blob));
+  if (!urlCache.has(key)) urlCache.set(key, URL.createObjectURL(src));
   return urlCache.get(key);
 }
 
@@ -128,15 +135,17 @@ export function openWhatsApp(text) {
 
 export async function sharePhoto(photo) {
   const name = `luisa-${photo.date || 'foto'}-${photo.id}.jpg`;
+  const image = photo.blob || photo.thumb;
+  if (!image) throw new Error('La foto todavía se está descargando');
   if (isNative) {
-    const data = await blobToBase64(photo.blob);
+    const data = await blobToBase64(image);
     const res = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache });
     await Share.share({ files: [res.uri], text: photo.caption || '', dialogTitle: 'Compartir recuerdo' });
     return;
   }
-  const file = new File([photo.blob], name, { type: 'image/jpeg' });
+  const file = new File([image], name, { type: 'image/jpeg' });
   if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text: photo.caption || '' });
-  else downloadBlob(photo.blob, name);
+  else downloadBlob(image, name);
 }
 
 // ---------------------------------------------------------------------------
@@ -153,7 +162,7 @@ export async function exportBackup(onProgress) {
     notes: state.notes,
     reminders: state.reminders,
   });
-  const photos = await getAllPhotos();
+  const photos = (await getAllPhotos()).filter((p) => p.blob || p.thumb);
   const open = `${head.slice(0, -1)},"photos":[`;
 
   if (isNative) {
@@ -167,7 +176,7 @@ export async function exportBackup(onProgress) {
         created: p.created,
         w: p.w,
         h: p.h,
-        data: await blobToBase64(p.blob),
+        data: await blobToBase64(p.blob || p.thumb),
       });
       await Filesystem.appendFile({
         path: name,
@@ -188,7 +197,7 @@ export async function exportBackup(onProgress) {
     const p = photos[i];
     parts.push(
       (i ? ',' : '') +
-        JSON.stringify({ id: p.id, caption: p.caption, date: p.date, created: p.created, w: p.w, h: p.h, data: await blobToBase64(p.blob) }),
+        JSON.stringify({ id: p.id, caption: p.caption, date: p.date, created: p.created, w: p.w, h: p.h, data: await blobToBase64(p.blob || p.thumb) }),
     );
     onProgress?.(i + 1, photos.length);
   }
